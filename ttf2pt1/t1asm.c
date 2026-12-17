@@ -438,7 +438,7 @@ static void parse_charstring(void)
   struct command *cp;
 
   charstring_start();
-  while (fscanf(ifp, "%s", line) == 1) {
+  while (fscanf(ifp, "%255s", line) == 1) {
     if (line[0] == '%') {
       /* eat comment to end of line */
       while (fgetc(ifp) != '\n' && !feof(ifp))

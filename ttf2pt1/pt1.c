@@ -125,7 +125,7 @@ int    kerning_pairs = 0;
 static void fixcvdir( GENTRY * ge, int dir);
 static void fixcvends( GENTRY * ge);
 static int fgetcvdir( GENTRY * ge);
-static int igetcvdir( GENTRY * ge);
+/* static int igetcvdir( GENTRY * ge); */
 static int fiszigzag( GENTRY *ge);
 /* static int iiszigzag( GENTRY *ge); */
 static GENTRY * freethisge( GENTRY *ge);
@@ -1095,6 +1095,7 @@ fgetcvdir(
 }
 
 
+#if 0
 /* expects that the previous element is also int */
 
 static int
@@ -1155,6 +1156,7 @@ igetcvdir(
 
 	return dir;
 }
+#endif
 
 #if 0
 /* a function just to test the work of fixcvdir() */

@@ -11,6 +11,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <limits.h>
 #include "pt1.h"
 #include "global.h"
 
@@ -248,7 +249,7 @@ handle_glyphs(
 )
 {
 	static int inbmap=0;
-	static char *bmap;
+	static char *bmap = 0;
 	static int xsz, ysz, xoff, yoff;
 	static int curln;
 	int i, c;
@@ -285,17 +286,25 @@ handle_glyphs(
 		if(fontenc[curgl] > maxenc)
 			maxenc = fontenc[curgl];
 	} else if(!LENCMP(str, "DWIDTH")) {
-		if(sscanf(str, "DWIDTH %d %d", &xsz, &ysz)!=2) {
+		int dwx, dwy; /* not xsz, ysz: they size bmap if BBX came first */
+
+		if(sscanf(str, "DWIDTH %d %d", &dwx, &dwy)!=2) {
 			fprintf(stderr,"**** weird DWIDTH statement at line %d\n", lineno);
 			exit(1);
 		}
-		glyphs[curgl].width = xsz*scale;
+		glyphs[curgl].width = dwx*scale;
 	} else if(!LENCMP(str, "BBX")) {
 		if(sscanf(str, "BBX %d %d %d %d", &xsz, &ysz, &xoff, &yoff)!=4) {
 			fprintf(stderr,"**** weird BBX statement at line %d\n", lineno);
 			exit(1);
 		}
-		bmap=malloc(xsz*ysz);
+		if(xsz<0 || ysz<0 || (xsz>0 && ysz > INT_MAX/xsz)) {
+			fprintf(stderr,"**** bad BBX size %d x %d at line %d\n", xsz, ysz, lineno);
+			exit(1);
+		}
+		if(bmap)
+			free(bmap);
+		bmap=malloc((size_t)xsz*ysz + 1); /* +1: BBX 0 0 is valid, malloc(0) may return NULL */
 		if(bmap==0) {
 			fprintf (stderr, "****malloc failed %s line %d\n", __FILE__, __LINE__);
 			exit(255);
@@ -304,8 +313,12 @@ handle_glyphs(
 		glyphs[curgl].xMin = -xoff*scale;
 		glyphs[curgl].xMax = (xsz-xoff)*scale;
 		glyphs[curgl].yMin = -yoff*scale;
-		glyphs[curgl].yMax = (ysz-xoff)*scale;
+		glyphs[curgl].yMax = (ysz-yoff)*scale;
 	} else if(!LENCMP(str, "BITMAP")) {
+		if(bmap==0) {
+			fprintf(stderr,"**** BITMAP without BBX at line %d\n", lineno);
+			exit(1);
+		}
 		inbmap=1;
 		curln=ysz-1; /* the lowest line has index 0 */
 	} else if(!LENCMP(str, "ENDCHAR")) {
@@ -316,6 +329,7 @@ handle_glyphs(
 			glyphs[curgl].entries = 0;
 			bmp_outline(&glyphs[curgl], scale, bmap, xsz, ysz, xoff, yoff);
 			free(bmap);
+			bmap=0;
 			/* remember in a static table or it will be erased */
 			glpaths[curgl] = glyphs[curgl].entries;
 			glyphs[curgl].entries = 0;
