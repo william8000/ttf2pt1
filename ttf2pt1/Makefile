@@ -76,7 +76,7 @@ CFLAGS_FT = -DUSE_FREETYPE -I/usr/include/freetype2
 # (if the include and lib directory do not match your installation,
 # modify them), also uncomment CFLAGS_FT
 #
-LIBS_FT= -L/usr/local/lib -lfreetype
+LIBS_FT= -L/usr/local/lib -lfreetype -lpng -lz -lbz2 -lbrotlidec -ldl
 
 #
 # The flags for C compiler for the Autotrace library (disabled by default).
